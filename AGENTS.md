@@ -13,7 +13,7 @@ Shared guidance for coding agents; `CLAUDE.md` links to this file.
 | Workflow | Назначение |
 |---|---|
 | `docker-build.yml` | Kaniko-сборка образа на AKS-раннере, опциональный push, Trivy-скан, registry mirrors/maps, retry |
-| `bump-version.yml` | Bump semver в `VERSION`-файле, commit + tag (`v`-prefix), push с retry; outputs `new-version`, `new-tag` |
+| `bump-version.yml` | Bump semver в `VERSION`-файле от текущей головы ветки (не от checkout события), commit + tag (`v`-prefix), fast-forward push; проигранная гонка -> пересчёт от новой головы; outputs `new-version`, `new-tag` |
 | `python-app.yml` | pip install + ruff + опц. mypy + pytest |
 | `node-app.yml` | bun/npm/pnpm install + lint + typecheck + test + build |
 | `helm-lint.yml` | `helm lint` + `helm template` + `kubeconform` по каждому чарту |
