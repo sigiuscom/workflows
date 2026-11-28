@@ -45,7 +45,17 @@ jobs:
       GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}  # опц., fallback на GITHUB_TOKEN
 ```
 
-Без `version` тегирует как `:<ref_name>` и `:<ref_name>-<short_sha>`. Inputs: `build-args`, `registry`, `registry-mirrors`, `registry-maps`, `insecure-registries`, `image-download-retry`, `trivy-scan`/`trivy-severity`/`trivy-ignore-unfixed` (Trivy-скан только при `push=true`).
+Без `version` тегирует как `:<ref_name>` и `:<ref_name>-<short_sha>`. Inputs: `build-args`, `registry`, `registry-mirrors`, `registry-maps`, `insecure-registries`, `image-download-retry`, `trivy-scan`/`trivy-severity`/`trivy-ignore-unfixed` (Trivy-скан только при `push=true`), `build-timeout-minutes`, `kaniko-memory-limit`, `kaniko-cache`/`kaniko-cache-ttl`, `kaniko-single-snapshot`, `trivy-server`/`trivy-timeout`.
+
+`kaniko-single-snapshot: true` (default `false`) добавляет `--single-snapshot`: изменения всех
+`RUN` текущей сборки складываются в один финальный слой вместо отдельного слоя на инструкцию.
+Это снижает память и время полного snapshot у тяжёлых образов. Слой базового образа он не
+пересобирает: чтобы убрать файлы из недостижимых слоёв базы, нужен отдельный flatten
+(`FROM scratch` + `COPY --from=...`). Включайте только для конкретного вызова, не для всех сборок.
+
+Тяжёлые образы (большой dependency tree, GPU-стеки): поднимайте `kaniko-memory-limit`
+(например `16Gi`) и `build-timeout-minutes`. Не отключайте Trivy ради зелёного результата:
+сначала исправляйте зависимости, а `.trivyignore` пополняйте только поштучно и с обоснованием.
 
 Типовой пайплайн релиза (см. `garmin_watcher_bot/.github/workflows/shared-ci.yml`): `gitleaks` + `python` -> `bump-version` -> `docker-build` (с `version`/`ref` от bump).
 
@@ -59,7 +69,7 @@ jobs:
 - Все third-party actions запинены по commit SHA.
 - Все джобы ставят `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'` (Node 20 deprecated, июнь 2026).
 - Дефолтные permissions `contents: read` (least privilege); `docker-build` добавляет `packages: write`, `bump-version` -- `contents: write`.
-- `docker-build` собирает Kaniko Job из runner-пода в `ci-builds`: создаёт временные Secret'ы, клонирует через `git://` контекст, ждёт Complete/Failed (до ~15 мин), стримит логи, чистит секреты. Только `linux/amd64`.
+- `docker-build` собирает Kaniko Job из runner-пода в `ci-builds`: создаёт временные Secret'ы, клонирует через `git://` контекст, ждёт Complete/Failed (окно `build-timeout-minutes - 5`, default 45 мин), стримит логи, чистит секреты. Только `linux/amd64`.
 - **docker-registry Secret создаётся и монтируется только при `push: true`.** Это push-credential, а `push: false` -- валидация Dockerfile из PR, где каждый `RUN` -- код автора PR. Базовые образы публичные и идут через zot-mirror, так что build-only не нуждается в registry-auth. Egress самого namespace ограничен `ci-builds-egress` (azinfra `github-actions-runners/kaniko/networkpolicy.yaml`).
 - GHCR push: `GHCR_TOKEN` если есть, иначе `GITHUB_TOKEN` (`secrets: inherit` / явный проброс из caller).
 - Не-GHCR registry (например ACR): `REGISTRY_USERNAME` + `REGISTRY_PASSWORD`. Они перекрывают `github.actor`/`GHCR_TOKEN` и в push-секрете Kaniko, и в Trivy-скане. Не заданы -- поведение прежнее.
