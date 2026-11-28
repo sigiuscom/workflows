@@ -111,6 +111,11 @@ on:
         type: string
         required: false
         default: '168h'
+      kaniko-single-snapshot:
+        description: Add Kaniko --single-snapshot for large dependency-heavy images
+        type: boolean
+        required: false
+        default: false
     outputs:
       image-tag:
         description: Primary immutable image tag selected by the build
@@ -221,6 +226,7 @@ jobs:
           INPUT_BUILD_TIMEOUT_MINUTES: ${{ inputs.build-timeout-minutes }}
           INPUT_KANIKO_CACHE: ${{ inputs.kaniko-cache }}
           INPUT_KANIKO_CACHE_TTL: ${{ inputs.kaniko-cache-ttl }}
+          INPUT_KANIKO_SINGLE_SNAPSHOT: ${{ inputs.kaniko-single-snapshot }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
           REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
@@ -341,6 +347,9 @@ jobs:
             add_arg "--cache=true"
             add_arg "--cache-repo=${INPUT_IMAGE}-cache"
             add_arg "--cache-ttl=${INPUT_KANIKO_CACHE_TTL}"
+          fi
+          if [ "$INPUT_KANIKO_SINGLE_SNAPSHOT" = "true" ]; then
+            add_arg "--single-snapshot"
           fi
           while IFS= read -r registry_mirror; do
             if [ -n "$registry_mirror" ]; then
