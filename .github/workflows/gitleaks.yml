@@ -18,13 +18,17 @@ on:
         type: string
         required: false
         default: 'dir'
+      untrusted-runner:
+        description: Run on the AKS pool for untrusted jobs without cluster credentials
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   scan:
-    runs-on: aks-self-hosted
+    runs-on: ${{ inputs.untrusted-runner && 'aks-untrusted' || 'aks-self-hosted' }}
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
     steps:

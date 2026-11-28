@@ -75,6 +75,9 @@ jobs:
 `python-app.yml` pins Ruff to `0.15.22` by default for reproducible lint results.
 Callers can set `ruff-version` when deliberately upgrading their lint toolchain.
 
+For pull-request secret scans, pass `untrusted-runner: true` to `gitleaks.yml`.
+That option runs the scan on `aks-untrusted` with a read-only GitHub token.
+
 `docker-build.yml` keeps Kaniko Jobs at `backoffLimit: 0`, but starts a fresh
 Job up to three total times when build logs contain an allowlisted transient
 registry or network failure such as `BLOB_UNKNOWN` or a transport timeout.
